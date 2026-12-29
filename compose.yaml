@@ -1,0 +1,24 @@
+services:
+  tbw-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssd-tbw-monitor
+    restart: unless-stopped
+    privileged: true
+    env_file:
+      - .env
+    ports:
+      - "${HOST_PORT:-49001}:${HOST_PORT:-49001}"
+    volumes:
+      - ./data:/app/data
+    environment:
+      SSD_DEVICE: ${SSD_DEVICE:-/dev/sda}
+      POLL_INTERVAL_MINUTES: ${POLL_INTERVAL_MINUTES:-10}
+      WARN_GB_10M: ${WARN_GB_10M:-10}
+      HIGH_GB_10M: ${HIGH_GB_10M:-30}
+      CRIT_GB_10M: ${CRIT_GB_10M:-50}
+      DAILY_COMMIT_HOUR: ${DAILY_COMMIT_HOUR:-23}
+      DAILY_COMMIT_MINUTE: ${DAILY_COMMIT_MINUTE:-50}
+      SQLITE_PATH: ${SQLITE_PATH:-/app/data/tbw_daily.sqlite}
+      LISTEN_ADDR: ${LISTEN_ADDR:-:49001}
