@@ -32,8 +32,8 @@ docker compose logs -f
 ## 4. Verifikasi Cepat Endpoint
 
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/health
-curl -s http://127.0.0.1:8080/api/v1/live
+curl -s http://127.0.0.1:49001/api/v1/health
+curl -s http://127.0.0.1:49001/api/v1/live
 ```
 
 Buka Frontend khusus di browser sesuai port/service yang kamu pasang (misal `http://127.0.0.1:8081` atau port FE yang dikonfigurasi).
