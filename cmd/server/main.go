@@ -92,30 +92,35 @@ func getEnvInt(k string, def int) int {
 	}
 	return n
 }
+func parseLastIntField(text, attrName string) (int64, bool) {
+	reLine := regexp.MustCompile(`(?m)^.*\b` + regexp.QuoteMeta(attrName) + `\b.*$`)
+	line := reLine.FindString(text)
+	if line == "" {
+		return 0, false
+	}
+	reNum := regexp.MustCompile(`(\d+)\s*$`)
+	m := reNum.FindStringSubmatch(strings.TrimSpace(line))
+	if len(m) < 2 {
+		return 0, false
+	}
+	val, err := strconv.ParseInt(m[1], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	return val, true
+}
 
 func readSMART(ctx context.Context, dev string) (tlc int64, slc int64, err error) {
-	// smartctl sering keluar dengan exit code bitmask non-zero walau atribut terbaca,
-	// jadi pakai CombinedOutput dan cek hasil parsing angka.
 	cmd := exec.CommandContext(ctx, "smartctl", "-A", dev)
 	out, execErr := cmd.CombinedOutput()
 	text := string(out)
 
-	reTLC := regexp.MustCompile(`(?m)^\s*\d+\s+NAND_GB_Written_TLC\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(\d+)`)
-	reSLC := regexp.MustCompile(`(?m)^\s*\d+\s+NAND_GB_Written_SLC\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(\d+)`)
-
-	mTLC := reTLC.FindStringSubmatch(text)
-	if len(mTLC) < 2 {
-		return 0, 0, fmt.Errorf("gagal parse NAND_GB_Written_TLC: %v", execErr)
-	}
-	tlc, err = strconv.ParseInt(mTLC[1], 10, 64)
-	if err != nil {
-		return 0, 0, err
+	tlc, ok := parseLastIntField(text, "NAND_GB_Written_TLC")
+	if !ok {
+		return 0, 0, fmt.Errorf("gagal parse NAND_GB_Written_TLC (execErr=%v)", execErr)
 	}
 
-	mSLC := reSLC.FindStringSubmatch(text)
-	if len(mSLC) >= 2 {
-		slc, _ = strconv.ParseInt(mSLC[1], 10, 64)
-	}
+	slc, _ = parseLastIntField(text, "NAND_GB_Written_SLC")
 	return tlc, slc, nil
 }
 

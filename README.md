@@ -15,7 +15,7 @@ sudo smartctl -A /dev/sda | grep -iE "Written|Wear|Percent"
 ## 3. Build & Jalankan dengan Docker
 
 ```bash
-git clone <repo-url> ssd-tbw-monitor
+git clone https://github.com/Ryuuzenvs/ssd-tbw-monitor ssd-tbw-monitor
 cd ssd-tbw-monitor
 mkdir -p data
 docker compose up -d --build
@@ -32,9 +32,8 @@ docker compose logs -f
 ## 4. Verifikasi Cepat Endpoint
 
 ```bash
-curl -s [http://127.0.0.1:8080/api/v1/health](http://127.0.0.1:8080/api/v1/health)
-curl -s [http://127.0.0.1:8080/api/v1/live](http://127.0.0.1:8080/api/v1/live)
-
+curl -s http://127.0.0.1:8080/api/v1/health
+curl -s http://127.0.0.1:8080/api/v1/live
 ```
 
 Buka Frontend khusus di browser sesuai port/service yang kamu pasang (misal `http://127.0.0.1:8081` atau port FE yang dikonfigurasi).
