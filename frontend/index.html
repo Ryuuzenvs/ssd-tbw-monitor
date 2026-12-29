@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SSD TBW Monitor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#111; color:#eee; max-width:720px; margin:2rem auto; padding:0 1rem; }
+    .card { background:#1b1b1b; border:1px solid #2c2c2c; border-radius:8px; padding:1rem; margin-bottom:1rem; }
+    .badge { padding:.2rem .5rem; border-radius:4px; font-weight:600; font-size:.85rem; }
+    .none { background:#234; color:#8cf; }
+    .low { background:#442; color:#fd6; }
+    .medium { background:#531; color:#fa5; }
+    .high { background:#511; color:#f77; }
+    table { width:100%; border-collapse:collapse; margin-top:.5rem; }
+    th, td { border-bottom:1px solid #2b2b2b; padding:.5rem; text-align:left; }
+  </style>
+</head>
+<body>
+  <h2>SSD TBW Monitor (RAM + Daily SQLite)</h2>
+  <div class="card" id="live">Memuat data...</div>
+  <div class="card">
+    <h3>Riwayat Harian (SQLite)</h3>
+    <table>
+      <thead><tr><th>Tanggal</th><th>From (GB)</th><th>To (GB)</th></tr></thead>
+      <tbody id="daily-body"></tbody>
+    </table>
+  </div>
+  <script>
+    const API = "http://127.0.0.1:49001";
+    async function refresh() {
+      const live = await (await fetch(`${API}/api/v1/live`)).json();
+      const eventsHtml = (live.events_in_ram || []).length
+        ? live.events_in_ram.map(e => `<li>[${e.detected_at}] <b>${e.level.toUpperCase()}</b>: ${e.prev_gb} → ${e.curr_gb} GB (+${e.delta_gb} GB)</li>`).join("")
+        : "<li>Belum ada lonjakan di RAM sesi ini.</li>";
+      document.getElementById("live").innerHTML = `
+        <div><b>TLC Written:</b> ${live.tlc_gb} GB | <b>SLC:</b> ${live.slc_gb} GB | <b>Today From:</b> ${live.today_from_gb} GB</div>
+        <div style="margin-top:.4rem"><b>Delta 10m:</b> +${live.delta_10m_gb} GB <span class="badge ${live.current_level}">${live.current_level}</span></div>
+        <div style="margin-top:.2rem;font-size:.85rem;color:#aaa">Sample: ${live.sampled_at}</div>
+        <h4 style="margin:.8rem 0 .2rem">Catatan Lonjakan di RAM</h4>
+        <ul style="margin:0;padding-left:1.2rem">${eventsHtml}</ul>
+      `;
+
+      const daily = await (await fetch(`${API}/api/v1/daily?limit=14`)).json();
+      document.getElementById("daily-body").innerHTML = (daily.items || [])
+        .map(r => `<tr><td>${r.date}</td><td>${r.from_gb}</td><td>${r.to_gb}</td></tr>`).join("");
+    }
+    refresh();
+    setInterval(refresh, 30000);
+  </script>
+</body>
+</html>
